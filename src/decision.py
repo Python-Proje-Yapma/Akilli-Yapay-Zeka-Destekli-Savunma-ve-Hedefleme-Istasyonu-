@@ -1,40 +1,46 @@
+from typing import Dict, Optional
+
 class DecisionEngine:
+    STATUS_ENEMY_LOCKED = "ENEMY_LOCKED"
+    STATUS_FRIENDLY_WARNING = "FRIENDLY_WARNING"
+    STATUS_SCANNING = "SCANNING"
 
-    WARNING_MESSAGE = "Burası askeri alandır, derhal uzaklaşın!"
-
-    def evaluate(self, enemy, friendly):
-        # 1. Öncelik: Mavi Unsur (Düşman / FPV Dron) -> Lazer Kilitlenir
+    def evaluate(
+        self,
+        enemy: Optional[Dict],
+        friendly: Optional[Dict],
+    ) -> Dict:
         if enemy is not None:
             return {
-                "status": "ENEMY_LOCKED",
-                "target": enemy,
+                "status": self.STATUS_ENEMY_LOCKED,
+                "priority": 1,
                 "laser_active": True,
                 "audio_warning": False,
-                "warning_text": None,
+                "active_target": enemy,
+                "enemy": enemy,
+                "friendly": friendly,
+                "banner_text": "DUSMAN [KILIT] - SANAL LAZER AKTIF",
             }
 
-        # 2. Öncelik: Kırmızı Unsur (Dost) -> Güvenli Bölge + Sesli İkaz
         if friendly is not None:
             return {
-                "status": "FRIENDLY_WARNING",
-                "target": friendly,
+                "status": self.STATUS_FRIENDLY_WARNING,
+                "priority": 2,
                 "laser_active": False,
                 "audio_warning": True,
-                "warning_text": self.WARNING_MESSAGE,
+                "active_target": friendly,
+                "enemy": None,
+                "friendly": friendly,
+                "banner_text": "DOST [GUVENLI] - SESLI IKAZ AKTIF",
             }
 
-        # 3. Durum: Hedef Yok -> Tarama Modu
         return {
-            "status": "SCANNING",
-            "target": None,
+            "status": self.STATUS_SCANNING,
+            "priority": 3,
             "laser_active": False,
             "audio_warning": False,
-            "warning_text": None,
+            "active_target": None,
+            "enemy": None,
+            "friendly": None,
+            "banner_text": "TARAMA MODU - HEDEF ARANIYOR",
         }
-
-
-if __name__ == "__main__":
-    engine = DecisionEngine()
-    print("Boş kare:", engine.evaluate(None, None))
-    print("Sadece dost:", engine.evaluate(None, {"center": (200, 150)}))
-    print("İkisi birden:", engine.evaluate({"center": (320, 240)}, {"center": (200, 150)}))
